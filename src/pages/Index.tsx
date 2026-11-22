@@ -112,9 +112,6 @@ export default function Index() {
   const categories = ["All", ...Array.from(new Set(products.map((p) => p.category)))];
   const filtered   = activeCategory === "All" ? products : products.filter((p) => p.category === activeCategory);
 
-  const catalogRef = useRef<HTMLElement>(null);
-  const scrollToCatalog = () => catalogRef.current?.scrollIntoView({ behavior: "smooth" });
-
   const whatsappHref = `https://wa.me/${config.whatsappNumber}?text=${encodeURIComponent(
     `Hello Lunevia, I would like to inquire about your collection. Could you please share more details?`
   )}`;
@@ -254,12 +251,12 @@ export default function Index() {
             </div>
 
             <div className="opacity-0 animate-fade-up flex justify-center items-center" style={{ animationDelay: "700ms" }}>
-              <button
-                onClick={scrollToCatalog}
+              <Link
+                to="/shop"
                 className="inline-flex items-center gap-3 px-8 py-3 border border-gold text-gold text-sm tracking-[0.15em] uppercase font-body hover:bg-gold hover:text-primary-foreground transition-all duration-500 cursor-pointer shadow-lg backdrop-blur-xs"
               >
                 Explore Collection <ArrowRight size={14} />
-              </button>
+              </Link>
             </div>
           </div>
 
@@ -337,7 +334,7 @@ export default function Index() {
 
       {/* ── FULL CATALOGUE ── */}
       {vis.catalog && (
-        <section ref={catalogRef} className="container mx-auto px-5 md:px-6 py-14 md:py-24">
+        <section className="container mx-auto px-5 md:px-6 py-14 md:py-24">
           <FadeSection>
             <div className="text-center mb-8 md:mb-12 scroll-fade-up">
               <p className="text-xs tracking-[0.2em] md:tracking-[0.3em] uppercase text-gold font-body mb-2 md:mb-3">The Collection</p>
