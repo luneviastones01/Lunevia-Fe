@@ -1,27 +1,23 @@
-import { useState, useEffect } from "react";
-import { useNavigationType } from "react-router-dom";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useProducts } from "@/contexts/ProductsContext";
 import ProductCard from "@/components/ProductCard";
 import { ProductCardSkeleton } from "@/components/Skeleton";
 import SEO from "@/components/SEO";
 
+const TRENDING_TAB = "Trending Products";
+
 export default function Shop() {
   const { products, categories, isLoading } = useProducts();
-  const navType = useNavigationType();
-
-  // If navigating from Navbar/other pages, always show "All".
-  // Only restore previous category filter when pressing browser Back button (POP) from a product.
-  const [active, setActive] = useState(() => {
-    if (typeof window !== "undefined" && navType === "POP") {
-      return sessionStorage.getItem("lunevia_shop_category") || "All";
-    }
-    return "All";
-  });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCategory = searchParams.get("category");
+  const active = selectedCategory || TRENDING_TAB;
 
   const handleCategorySelect = (cat: string) => {
-    setActive(cat);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("lunevia_shop_category", cat);
+    if (cat === TRENDING_TAB) {
+      setSearchParams({});
+    } else {
+      setSearchParams({ category: cat });
     }
   };
 
@@ -44,9 +40,15 @@ export default function Shop() {
     }
   }, []);
 
-  // Filter categories to only those with active products (or "All") so users never see an empty category by accident
-  const visibleCategories = ["All", ...categories.filter((cat) => cat !== "All" && products.some((p) => p.category === cat))];
-  const filtered = active === "All" ? products : products.filter((p) => p.category === active);
+  const visibleCategories = [
+    TRENDING_TAB,
+    ...categories.filter((cat) => cat !== "All" && products.some((p) => p.category === cat)),
+  ];
+  const featuredProducts = products.filter((p) => p.featured);
+  const trendingProducts = featuredProducts.length > 0 ? featuredProducts : products.slice(0, 6);
+  const filtered = active === TRENDING_TAB
+    ? trendingProducts
+    : products.filter((p) => p.category === active);
 
   return (
     <div className="min-h-screen pt-24 pb-16">
@@ -58,7 +60,7 @@ export default function Shop() {
           "@type": "CollectionPage",
           name: "LUNÉVIA Product Catalogue",
           description: "Curated collection of natural agate and gemstone products.",
-          hasPart: products.map((p) => ({
+          hasPart: filtered.map((p) => ({
             "@type": "Product",
             name: p.name,
             category: p.category,
@@ -99,12 +101,12 @@ export default function Shop() {
         ) : filtered.length === 0 ? (
           <div className="text-center py-20 space-y-4">
             <p className="text-muted-foreground font-body">No products in this category yet.</p>
-            {active !== "All" && (
+            {active !== TRENDING_TAB && (
               <button
-                onClick={() => handleCategorySelect("All")}
+                onClick={() => handleCategorySelect(TRENDING_TAB)}
                 className="px-5 py-2 border border-gold text-gold text-xs uppercase tracking-[0.15em] font-body hover:bg-gold/10 transition-colors"
               >
-                View All Products
+                View Trending Products
               </button>
             )}
           </div>
