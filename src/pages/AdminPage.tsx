@@ -117,11 +117,14 @@ export default function AdminPage() {
   const {
     products,
     categories,
+    stones,
     addProduct,
     updateProduct,
     deleteProduct,
     addCategory,
     deleteCategory,
+    addStone,
+    deleteStone,
     refetchProducts,
     isLoading,
   } = useProducts();
@@ -150,6 +153,8 @@ export default function AdminPage() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [customCatInput, setCustomCatInput] = useState("");
+  const [stone, setStone] = useState("");
+  const [customStoneInput, setCustomStoneInput] = useState("");
   const [description, setDescription] = useState("");
   const [imageType, setImageType] = useState<"file" | "url">("file");
   const [imageUrl, setImageUrl] = useState("");
@@ -163,6 +168,8 @@ export default function AdminPage() {
   const [editName, setEditName] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const [editCustomCat, setEditCustomCat] = useState("");
+  const [editStone, setEditStone] = useState("");
+  const [editCustomStone, setEditCustomStone] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editImageType, setEditImageType] = useState<"file" | "url">("file");
   const [editImageUrl, setEditImageUrl] = useState("");
@@ -172,11 +179,12 @@ export default function AdminPage() {
   const [editFeatured, setEditFeatured] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  // New Category State
+  // New Category & Stone State
   const [newCatName, setNewCatName] = useState("");
+  const [newStoneName, setNewStoneName] = useState("");
 
   // Custom luxury delete confirmation modal state
-  const [deleteTarget, setDeleteTarget] = useState<{ type: "product"; product: Product } | { type: "category"; name: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ type: "product"; product: Product } | { type: "category"; name: string } | { type: "stone"; name: string } | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -209,6 +217,14 @@ export default function AdminPage() {
           setDeleteTarget(null);
         } else {
           setDeleteError("Failed to delete product.");
+        }
+      } else if (deleteTarget.type === "stone") {
+        const ok = await deleteStone(deleteTarget.name);
+        if (ok) {
+          toast.success(`Stone "${deleteTarget.name}" deleted`);
+          setDeleteTarget(null);
+        } else {
+          setDeleteError("Failed to delete stone category.");
         }
       } else {
         const ok = await deleteCategory(deleteTarget.name);
@@ -413,6 +429,7 @@ export default function AdminPage() {
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalCategory = category === "__NEW__" ? customCatInput.trim() : category;
+    const finalStone = stone === "__NEW__" ? customStoneInput.trim() : stone.trim();
 
     if (!name.trim()) {
       toast.error("Product name is required");
@@ -434,10 +451,15 @@ export default function AdminPage() {
         filesToUpload = await Promise.all(filesToUpload.map((f) => compressImageFile(f)));
       }
 
+      if (finalStone && !stones.some((s) => s.toLowerCase() === finalStone.toLowerCase())) {
+        await addStone(finalStone);
+      }
+
       await addProduct({
         name: name.trim(),
         price: 0,
         category: finalCategory,
+        stone: finalStone,
         description: description.trim(),
         images: parsedUrls.length > 0 ? parsedUrls : undefined,
         imageFiles: filesToUpload,
@@ -447,6 +469,8 @@ export default function AdminPage() {
       setName("");
       setCategory("");
       setCustomCatInput("");
+      setStone("");
+      setCustomStoneInput("");
       setDescription("");
       setImageUrl("");
       setImageFiles([]);
@@ -463,6 +487,8 @@ export default function AdminPage() {
     setEditName(p.name);
     setEditCategory(p.category);
     setEditCustomCat("");
+    setEditStone(p.stone || "");
+    setEditCustomStone("");
     setEditDescription(p.description || "");
     const initialImages = p.images && p.images.length > 0 ? p.images : (p.image ? [p.image] : []);
     setEditExistingImages(initialImages);
@@ -477,6 +503,7 @@ export default function AdminPage() {
     if (!editingProduct) return;
 
     const finalCategory = editCategory === "__NEW__" ? editCustomCat.trim() : editCategory;
+    const finalStone = editStone === "__NEW__" ? editCustomStone.trim() : editStone.trim();
     if (!editName.trim()) {
       toast.error("Product name is required");
       return;
@@ -498,9 +525,14 @@ export default function AdminPage() {
         editFilesToUpload = await Promise.all(editFilesToUpload.map((f) => compressImageFile(f)));
       }
 
+      if (finalStone && !stones.some((s) => s.toLowerCase() === finalStone.toLowerCase())) {
+        await addStone(finalStone);
+      }
+
       await updateProduct(editingProduct.id, {
         name: editName.trim(),
         category: finalCategory,
+        stone: finalStone,
         description: editDescription.trim(),
         images: combinedImages,
         imageFiles: editFilesToUpload,
@@ -518,6 +550,14 @@ export default function AdminPage() {
     await addCategory(newCatName.trim());
     toast.success(`Category "${newCatName.trim()}" added`);
     setNewCatName("");
+  };
+
+  const handleCreateStone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStoneName.trim()) return;
+    await addStone(newStoneName.trim());
+    toast.success(`Stone "${newStoneName.trim()}" added`);
+    setNewStoneName("");
   };
 
   if (!isAuthenticated) {
@@ -775,6 +815,42 @@ export default function AdminPage() {
                   </div>
                 )}
 
+                {/* Stone Type (Optional) */}
+                <div>
+                  <label className="block text-xs uppercase tracking-wider font-body text-muted-foreground mb-2">
+                    Stone Type (For Shop by Stone)
+                  </label>
+                  <select
+                    value={editStone}
+                    onChange={(e) => setEditStone(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-background border border-border rounded text-sm focus:outline-none focus:border-gold"
+                  >
+                    <option value="">None / Unassigned</option>
+                    {stones.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                    <option value="__NEW__">+ Create New Stone...</option>
+                  </select>
+                </div>
+
+                {editStone === "__NEW__" && (
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider font-body text-gold mb-2">
+                      New Stone Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Clear Quartz"
+                      value={editCustomStone}
+                      onChange={(e) => setEditCustomStone(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-background border border-gold/60 rounded text-sm focus:outline-none"
+                    />
+                  </div>
+                )}
+
                 {/* Description */}
                 <div>
                   <label className="block text-xs uppercase tracking-wider font-body text-muted-foreground mb-2">
@@ -952,7 +1028,7 @@ export default function AdminPage() {
                     </>
                   ) : (
                     <>
-                      Are you sure you want to delete category{" "}
+                      Are you sure you want to delete {deleteTarget.type === "stone" ? "stone" : "category"}{" "}
                       <span className="font-semibold text-foreground">"{deleteTarget.name}"</span>?
                     </>
                   )}
@@ -1169,6 +1245,42 @@ export default function AdminPage() {
                 </div>
               )}
 
+              {/* Stone Type (Optional) */}
+              <div>
+                <label className="block text-xs uppercase tracking-wider font-body text-muted-foreground mb-2">
+                  Stone Type (For Shop by Stone)
+                </label>
+                <select
+                  value={stone}
+                  onChange={(e) => setStone(e.target.value)}
+                  className="w-full px-4 py-2.5 bg-background border border-border rounded text-sm focus:outline-none focus:border-gold"
+                >
+                  <option value="">None / Unassigned</option>
+                  {stones.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                  <option value="__NEW__">+ Create New Stone...</option>
+                </select>
+              </div>
+
+              {stone === "__NEW__" && (
+                <div>
+                  <label className="block text-xs uppercase tracking-wider font-body text-gold mb-2">
+                    New Stone Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Amethyst"
+                    value={customStoneInput}
+                    onChange={(e) => setCustomStoneInput(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-background border border-gold/60 rounded text-sm focus:outline-none"
+                  />
+                </div>
+              )}
+
               {/* Description */}
               <div>
                 <label className="block text-xs uppercase tracking-wider font-body text-muted-foreground mb-2">
@@ -1354,6 +1466,54 @@ export default function AdminPage() {
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Stone Categories Management */}
+            <div className="bg-card border border-border rounded-lg p-6 shadow">
+              <h3 className="font-display text-xl font-light mb-4 text-foreground">Add Stone Category</h3>
+              <form onSubmit={handleCreateStone} className="flex gap-3">
+                <input
+                  type="text"
+                  placeholder="e.g. Clear Quartz, Amethyst, Rose Quartz"
+                  value={newStoneName}
+                  onChange={(e) => setNewStoneName(e.target.value)}
+                  className="flex-1 px-4 py-2.5 bg-background border border-border rounded text-sm focus:outline-none focus:border-gold"
+                />
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 gold-gradient text-primary-foreground text-xs uppercase tracking-wider font-body font-medium rounded shadow"
+                >
+                  Add
+                </button>
+              </form>
+            </div>
+
+            <div className="bg-card border border-border rounded-lg overflow-hidden shadow">
+              <div className="px-6 py-4 border-b border-border bg-secondary/30">
+                <h4 className="text-xs uppercase tracking-wider font-body text-muted-foreground font-medium">
+                  Active Stone Categories
+                </h4>
+              </div>
+              {stones.length === 0 ? (
+                <div className="px-6 py-6 text-sm text-muted-foreground font-body">
+                  No stone categories added yet.
+                </div>
+              ) : (
+                <div className="divide-y divide-border">
+                  {stones.map((s) => (
+                    <div key={s} className="px-6 py-3.5 flex items-center justify-between">
+                      <span className="text-sm font-body text-foreground">{s}</span>
+                      <button
+                        onClick={() => setDeleteTarget({ type: "stone", name: s })}
+                        className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"
+                        title="Delete Stone"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

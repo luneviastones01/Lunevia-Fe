@@ -24,6 +24,7 @@ export interface AddProductData {
   name: string;
   price?: number;
   category: string;
+  stone?: string;
   description: string;
   image?: string;
   imageFile?: File | null;
@@ -36,6 +37,7 @@ export interface UpdateProductData {
   name?: string;
   price?: number;
   category?: string;
+  stone?: string;
   description?: string;
   image?: string;
   imageFile?: File | null;
@@ -47,6 +49,7 @@ export interface UpdateProductData {
 interface ProductsContextType {
   products: Product[];
   categories: string[];
+  stones: string[];
   isLoading: boolean;
   addProduct: (product: AddProductData) => Promise<boolean>;
   updateProduct: (id: string, product: UpdateProductData) => Promise<boolean>;
@@ -54,6 +57,9 @@ interface ProductsContextType {
   addCategory: (category: string) => Promise<void>;
   renameCategory: (oldName: string, newName: string) => Promise<void>;
   deleteCategory: (category: string, passcode?: string) => Promise<boolean>;
+  addStone: (stone: string) => Promise<void>;
+  renameStone: (oldName: string, newName: string) => Promise<void>;
+  deleteStone: (stone: string, passcode?: string) => Promise<boolean>;
   refetchProducts: () => Promise<void>;
 }
 
@@ -64,7 +70,7 @@ export function ProductsProvider({
   initialData,
 }: {
   children: ReactNode;
-  initialData?: { products?: Product[]; categories?: string[] };
+  initialData?: { products?: Product[]; categories?: string[]; stones?: string[] };
 }) {
   const [products, setProducts] = useState<Product[]>(() => {
     if (initialData?.products && initialData.products.length > 0) return initialData.products;
@@ -94,6 +100,21 @@ export function ProductsProvider({
       } catch {}
       const winData = (window as any).__INITIAL_DATA__;
       if (winData?.categories && Array.isArray(winData.categories)) return winData.categories;
+    }
+    return [];
+  });
+  const [stones, setStones] = useState<string[]>(() => {
+    if (initialData?.stones && initialData.stones.length > 0) return initialData.stones;
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("lunevia_cached_stones");
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+      const winData = (window as any).__INITIAL_DATA__;
+      if (winData?.stones && Array.isArray(winData.stones)) return winData.stones;
     }
     return [];
   });
@@ -138,6 +159,7 @@ export function ProductsProvider({
         name: p.name,
         price: p.price || 0,
         category: typeof p.category === "object" && p.category?.name ? p.category.name : (p.category || "Product"),
+        stone: p.stone || "",
         description: p.description || "",
         image: primaryImage,
         images: optimizedImages.length > 0 ? optimizedImages : [primaryImage],
@@ -175,7 +197,14 @@ export function ProductsProvider({
             localStorage.setItem("lunevia_cached_categories", JSON.stringify(names));
           } catch {}
         }
-        // 3. Dispatch homepage config to HomepageContext
+        // 3. Process stones
+        if (Array.isArray(data.stones)) {
+          setStones(data.stones);
+          try {
+            localStorage.setItem("lunevia_cached_stones", JSON.stringify(data.stones));
+          } catch {}
+        }
+        // 4. Dispatch homepage config to HomepageContext
         if (data.homepageConfig && typeof window !== "undefined") {
           window.dispatchEvent(
             new CustomEvent("lunevia_bootstrap_homepage", { detail: data.homepageConfig })
@@ -277,6 +306,7 @@ export function ProductsProvider({
       formData.append("name", productData.name);
       formData.append("price", String(productData.price || 0));
       formData.append("category", productData.category);
+      if (productData.stone) formData.append("stone", productData.stone);
       formData.append("description", productData.description || "");
       formData.append("featured", String(Boolean(productData.featured)));
 
@@ -324,6 +354,7 @@ export function ProductsProvider({
         const formData = new FormData();
         if (updateData.name !== undefined) formData.append("name", updateData.name);
         if (updateData.category !== undefined) formData.append("category", updateData.category);
+        if (updateData.stone !== undefined) formData.append("stone", updateData.stone);
         if (updateData.description !== undefined) formData.append("description", updateData.description);
         if (updateData.featured !== undefined) formData.append("featured", String(updateData.featured));
 
@@ -373,6 +404,7 @@ export function ProductsProvider({
             ...p,
             name: updateData.name ?? p.name,
             category: updateData.category ?? p.category,
+            stone: updateData.stone ?? p.stone,
             description: updateData.description ?? p.description,
             featured: updateData.featured ?? p.featured,
             image: newImg,
@@ -465,11 +497,64 @@ export function ProductsProvider({
     }
   };
 
+  const mutateStones = async (
+    url: string,
+    method: "POST" | "PATCH" | "DELETE",
+    body?: Record<string, string>,
+    passcode?: string
+  ): Promise<boolean> => {
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: {
+          ...(body ? { "Content-Type": "application/json" } : {}),
+          ...getAdminHeaders(passcode),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.message || "Failed to update stone categories.");
+        return false;
+      }
+      const data = await res.json();
+      const updated = Array.isArray(data?.data?.stones) ? data.data.stones : [];
+      setStones(updated);
+      try {
+        localStorage.setItem("lunevia_cached_stones", JSON.stringify(updated));
+      } catch {}
+      return true;
+    } catch {
+      toast.error("Cannot reach server. Stone category not updated.");
+      return false;
+    }
+  };
+
+  const addStone = async (stone: string) => {
+    const trimmed = stone.trim();
+    if (!trimmed) return;
+    await mutateStones(`${API_BASE}/stones`, "POST", { name: trimmed });
+  };
+
+  const renameStone = async (oldName: string, newName: string) => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    const ok = await mutateStones(`${API_BASE}/stones/${encodeURIComponent(oldName)}`, "PATCH", { name: trimmed });
+    if (ok) await fetchProducts();
+  };
+
+  const deleteStone = async (stone: string, passcode?: string): Promise<boolean> => {
+    const ok = await mutateStones(`${API_BASE}/stones/${encodeURIComponent(stone)}`, "DELETE", undefined, passcode);
+    if (ok) await fetchProducts();
+    return ok;
+  };
+
   return (
     <ProductsContext.Provider
       value={{
         products,
         categories,
+        stones,
         isLoading,
         addProduct,
         updateProduct,
@@ -477,6 +562,9 @@ export function ProductsProvider({
         addCategory,
         renameCategory,
         deleteCategory,
+        addStone,
+        renameStone,
+        deleteStone,
         refetchProducts: fetchProducts,
       }}
     >

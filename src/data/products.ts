@@ -4,6 +4,7 @@ export interface Product {
   name: string;
   price: number;
   category: string;
+  stone?: string;
   description: string;
   image: string;
   images?: string[];

@@ -16,6 +16,7 @@ import Index from "./pages/Index";
 
 // Lazy-load sub-routes and heavy admin portal to keep initial JS bundle small and fast
 const Shop = lazy(() => import("./pages/Shop"));
+const ShopByStone = lazy(() => import("./pages/ShopByStone"));
 const ProductDetails = lazy(() => import("./pages/ProductDetails"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const About = lazy(() => import("./pages/About"));
@@ -96,6 +97,7 @@ export default function App({ initialData, RouterComponent, routerProps }: AppPr
                     {/* Public Showcase & Catalogue */}
                     <Route path="/" element={<Index />} />
                     <Route path="/shop" element={<Shop />} />
+                    <Route path="/shop-by-stone" element={<ShopByStone />} />
                     <Route path="/product/:id" element={<ProductDetails />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/contact" element={<Contact />} />
