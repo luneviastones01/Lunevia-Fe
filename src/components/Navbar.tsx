@@ -7,27 +7,47 @@ import { useProducts } from "@/contexts/ProductsContext";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [catalogOpen, setCatalogOpen] = useState(false);
-  const [mobileCatalogOpen, setMobileCatalogOpen] = useState(false);
-  const catalogRef = useRef<HTMLDivElement>(null);
+  const [openDropdown, setOpenDropdown] = useState<"catalog" | "stone" | null>(null);
+  const [mobileDropdown, setMobileDropdown] = useState<"catalog" | "stone" | null>(null);
+  const navRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const { totalItems, toggleCart } = useCart();
   const { theme, toggleTheme } = useTheme();
-  const { categories, products } = useProducts();
+  const { categories, stones, products } = useProducts();
 
   const activeCategories = categories.filter(
     (cat) => cat !== "All" && products.some((p) => p.category === cat)
   );
+  const activeStones = Array.from(
+    new Set([
+      ...stones.filter((s) => products.some((p) => p.stone?.toLowerCase() === s.toLowerCase())),
+      ...products.map((p) => p.stone?.trim() || "").filter(Boolean),
+    ])
+  );
+
+  const dropdownMenus: Record<string, { key: "catalog" | "stone"; items: { label: string; to: string; featured?: boolean }[] }> = {
+    "/shop": {
+      key: "catalog",
+      items: [
+        { label: "Trending Products", to: "/shop", featured: true },
+        ...activeCategories.map((cat) => ({ label: cat, to: `/shop?category=${encodeURIComponent(cat)}` })),
+      ],
+    },
+    "/shop-by-stone": {
+      key: "stone",
+      items: activeStones.map((s) => ({ label: s, to: `/shop-by-stone?stone=${encodeURIComponent(s)}` })),
+    },
+  };
 
   useEffect(() => {
-    setCatalogOpen(false);
+    setOpenDropdown(null);
     setMenuOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
-      if (catalogRef.current && !catalogRef.current.contains(e.target as Node)) {
-        setCatalogOpen(false);
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
       }
     };
     document.addEventListener("mousedown", handleOutsideClick);
@@ -73,23 +93,24 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav - Centered */}
-        <div className="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
+        <div ref={navRef} className="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
           {navLinks.map((link) => {
             const isActive = location.pathname === link.path;
-            if (link.path === "/shop") {
+            const menu = dropdownMenus[link.path];
+            if (menu) {
+              const isOpen = openDropdown === menu.key;
               return (
                 <div
                   key={link.path}
-                  ref={catalogRef}
                   className="relative"
-                  onMouseEnter={() => setCatalogOpen(true)}
-                  onMouseLeave={() => setCatalogOpen(false)}
+                  onMouseEnter={() => setOpenDropdown(menu.key)}
+                  onMouseLeave={() => setOpenDropdown(null)}
                 >
                   <button
                     type="button"
-                    onClick={() => setCatalogOpen((prev) => !prev)}
-                    aria-label="Toggle catalogue menu"
-                    aria-expanded={catalogOpen}
+                    onClick={() => setOpenDropdown((prev) => (prev === menu.key ? null : menu.key))}
+                    aria-label={`Toggle ${link.name} menu`}
+                    aria-expanded={isOpen}
                     className={`flex items-center gap-1 text-sm font-body tracking-wide transition-colors duration-300 whitespace-nowrap cursor-pointer ${
                       isActive ? "text-gold font-medium" : "text-muted-foreground hover:text-foreground"
                     }`}
@@ -97,46 +118,43 @@ export default function Navbar() {
                     <span>{link.name}</span>
                     <ChevronDown
                       size={14}
-                      className={`transition-transform duration-200 ${catalogOpen ? "rotate-180" : ""}`}
+                      className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
                     />
                   </button>
 
-                  {catalogOpen && (
+                  {isOpen && (
                     <div className="absolute top-full left-0 pt-2 w-56 z-50">
                       <div className="bg-background border border-border rounded-md shadow-xl py-1.5 max-h-80 overflow-y-auto">
-                        <Link
-                          to="/shop"
-                          onClick={() => setCatalogOpen(false)}
-                          className={`block px-4 py-2 text-xs uppercase tracking-[0.12em] font-body transition-colors ${
-                            isActive && !location.search
-                              ? "text-gold bg-gold/10 font-medium"
-                              : "text-foreground/85 hover:text-gold hover:bg-secondary/50"
-                          }`}
-                        >
-                          Trending Products
-                        </Link>
-                        {activeCategories.length > 0 && (
-                          <>
-                            <div className="my-1 border-t border-border/50" />
-                            {activeCategories.map((cat) => {
-                              const catUrl = `/shop?category=${encodeURIComponent(cat)}`;
-                              const isCatActive = location.search === `?category=${encodeURIComponent(cat)}`;
-                              return (
+                        {menu.items.length === 0 ? (
+                          <span className="block px-4 py-2 text-xs text-muted-foreground font-body">
+                            No items available yet
+                          </span>
+                        ) : (
+                          menu.items.map((item, idx) => {
+                            const currentFull = `${location.pathname}${location.search}`;
+                            const isItemActive = currentFull === item.to;
+                            const showDivider = idx === 1 && menu.items[0]?.featured;
+                            return (
+                              <div key={item.to}>
+                                {showDivider && <div className="my-1 border-t border-border/50" />}
                                 <Link
-                                  key={cat}
-                                  to={catUrl}
-                                  onClick={() => setCatalogOpen(false)}
-                                  className={`block px-4 py-2 text-xs tracking-wide font-body transition-colors ${
-                                    isCatActive
+                                  to={item.to}
+                                  onClick={() => setOpenDropdown(null)}
+                                  className={`block px-4 py-2 text-xs font-body transition-colors ${
+                                    item.featured ? "uppercase tracking-[0.12em]" : "tracking-wide"
+                                  } ${
+                                    isItemActive
                                       ? "text-gold bg-gold/10 font-medium"
-                                      : "text-muted-foreground hover:text-gold hover:bg-secondary/50"
+                                      : item.featured
+                                        ? "text-foreground/85 hover:text-gold hover:bg-secondary/50"
+                                        : "text-muted-foreground hover:text-gold hover:bg-secondary/50"
                                   }`}
                                 >
-                                  {cat}
+                                  {item.label}
                                 </Link>
-                              );
-                            })}
-                          </>
+                              </div>
+                            );
+                          })
                         )}
                       </div>
                     </div>
@@ -206,13 +224,15 @@ export default function Navbar() {
         <div className="md:hidden bg-background border-b border-border animate-fade-in">
           <div className="container mx-auto px-5 py-4 flex flex-col gap-2">
             {navLinks.map((link) => {
-              if (link.path === "/shop") {
+              const menu = dropdownMenus[link.path];
+              if (menu) {
+                const isMobileOpen = mobileDropdown === menu.key;
                 return (
                   <div key={link.path} className="flex flex-col">
                     <button
                       type="button"
-                      onClick={() => setMobileCatalogOpen((prev) => !prev)}
-                      aria-expanded={mobileCatalogOpen}
+                      onClick={() => setMobileDropdown((prev) => (prev === menu.key ? null : menu.key))}
+                      aria-expanded={isMobileOpen}
                       className={`text-sm tracking-wide flex items-center justify-between min-h-[44px] w-full text-left cursor-pointer ${
                         location.pathname === link.path ? "text-gold font-medium" : "text-muted-foreground"
                       }`}
@@ -220,32 +240,23 @@ export default function Navbar() {
                       <span>{link.name}</span>
                       <ChevronDown
                         size={16}
-                        className={`transition-transform duration-200 ${mobileCatalogOpen ? "rotate-180" : ""}`}
+                        className={`transition-transform duration-200 ${isMobileOpen ? "rotate-180" : ""}`}
                       />
                     </button>
-                    {mobileCatalogOpen && (
+                    {isMobileOpen && (
                       <div className="pl-4 pb-2 flex flex-col gap-1 border-l border-border/60 ml-2">
-                        <Link
-                          to="/shop"
-                          onClick={() => setMenuOpen(false)}
-                          className={`text-xs tracking-wide min-h-[38px] flex items-center ${
-                            location.pathname === "/shop" && !location.search ? "text-gold font-medium" : "text-muted-foreground"
-                          }`}
-                        >
-                          Trending Products
-                        </Link>
-                        {activeCategories.map((cat) => (
+                        {menu.items.map((item) => (
                           <Link
-                            key={cat}
-                            to={`/shop?category=${encodeURIComponent(cat)}`}
+                            key={item.to}
+                            to={item.to}
                             onClick={() => setMenuOpen(false)}
                             className={`text-xs tracking-wide min-h-[38px] flex items-center ${
-                              location.search === `?category=${encodeURIComponent(cat)}`
+                              `${location.pathname}${location.search}` === item.to
                                 ? "text-gold font-medium"
                                 : "text-muted-foreground"
                             }`}
                           >
-                            {cat}
+                            {item.label}
                           </Link>
                         ))}
                       </div>
