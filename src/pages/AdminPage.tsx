@@ -182,6 +182,8 @@ export default function AdminPage() {
   // New Category & Stone State
   const [newCatName, setNewCatName] = useState("");
   const [newStoneName, setNewStoneName] = useState("");
+  const [catPage, setCatPage] = useState(1);
+  const [stonePage, setStonePage] = useState(1);
 
   // Custom luxury delete confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState<{ type: "product"; product: Product } | { type: "category"; name: string } | { type: "stone"; name: string } | null>(null);
@@ -1425,98 +1427,143 @@ export default function AdminPage() {
         )}
 
         {/* Tab 3: Categories */}
-        {activeTab === "categories" && (
-          <div className="max-w-xl mx-auto space-y-8">
-            <div className="bg-card border border-border rounded-lg p-6 shadow">
-              <h3 className="font-display text-xl font-light mb-4 text-foreground">Add New Category</h3>
-              <form onSubmit={handleCreateCategory} className="flex gap-3">
-                <input
-                  type="text"
-                  placeholder="e.g. Geode Bookends"
-                  value={newCatName}
-                  onChange={(e) => setNewCatName(e.target.value)}
-                  className="flex-1 px-4 py-2.5 bg-background border border-border rounded text-sm focus:outline-none focus:border-gold"
-                />
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 gold-gradient text-primary-foreground text-xs uppercase tracking-wider font-body font-medium rounded shadow"
-                >
-                  Add
-                </button>
-              </form>
-            </div>
+        {activeTab === "categories" && (() => {
+          const PAGE_SIZE = 10;
+          const catTotalPages = Math.max(1, Math.ceil(editableCategories.length / PAGE_SIZE));
+          const safeCatPage = Math.min(catPage, catTotalPages);
+          const pagedCategories = editableCategories.slice((safeCatPage - 1) * PAGE_SIZE, safeCatPage * PAGE_SIZE);
 
-            <div className="bg-card border border-border rounded-lg overflow-hidden shadow">
-              <div className="px-6 py-4 border-b border-border bg-secondary/30">
-                <h4 className="text-xs uppercase tracking-wider font-body text-muted-foreground font-medium">
-                  Active Categories
-                </h4>
+          const stoneTotalPages = Math.max(1, Math.ceil(stones.length / PAGE_SIZE));
+          const safeStonePage = Math.min(stonePage, stoneTotalPages);
+          const pagedStones = stones.slice((safeStonePage - 1) * PAGE_SIZE, safeStonePage * PAGE_SIZE);
+
+          const renderPagination = (page: number, totalPages: number, onPage: (p: number) => void) =>
+            totalPages > 1 ? (
+              <div className="px-6 py-3 border-t border-border bg-secondary/20 flex items-center justify-between text-xs font-body">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => onPage(page - 1)}
+                  className="px-3 py-1.5 border border-border rounded text-muted-foreground hover:text-gold hover:border-gold disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                >
+                  Prev
+                </button>
+                <span className="text-muted-foreground">
+                  Page {page} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => onPage(page + 1)}
+                  className="px-3 py-1.5 border border-border rounded text-muted-foreground hover:text-gold hover:border-gold disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                >
+                  Next
+                </button>
               </div>
-              <div className="divide-y divide-border">
-                {editableCategories.map((cat) => (
-                  <div key={cat} className="px-6 py-3.5 flex items-center justify-between">
-                    <span className="text-sm font-body text-foreground">{cat}</span>
+            ) : null;
+
+          return (
+            <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+              {/* Left Column: Product Categories */}
+              <div className="space-y-6">
+                <div className="bg-card border border-border rounded-lg p-6 shadow">
+                  <h3 className="font-display text-xl font-light mb-4 text-foreground">Add New Category</h3>
+                  <form onSubmit={handleCreateCategory} className="flex gap-3">
+                    <input
+                      type="text"
+                      placeholder="e.g. Geode Bookends"
+                      value={newCatName}
+                      onChange={(e) => setNewCatName(e.target.value)}
+                      className="flex-1 px-4 py-2.5 bg-background border border-border rounded text-sm focus:outline-none focus:border-gold"
+                    />
                     <button
-                      onClick={() => setDeleteTarget({ type: "category", name: cat })}
-                      className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"
-                      title="Delete Category"
+                      type="submit"
+                      className="px-5 py-2.5 gold-gradient text-primary-foreground text-xs uppercase tracking-wider font-body font-medium rounded shadow"
                     >
-                      <Trash2 size={15} />
+                      Add
                     </button>
+                  </form>
+                </div>
+
+                <div className="bg-card border border-border rounded-lg overflow-hidden shadow">
+                  <div className="px-6 py-4 border-b border-border bg-secondary/30 flex items-center justify-between">
+                    <h4 className="text-xs uppercase tracking-wider font-body text-muted-foreground font-medium">
+                      Active Categories ({editableCategories.length})
+                    </h4>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Stone Categories Management */}
-            <div className="bg-card border border-border rounded-lg p-6 shadow">
-              <h3 className="font-display text-xl font-light mb-4 text-foreground">Add Stone Category</h3>
-              <form onSubmit={handleCreateStone} className="flex gap-3">
-                <input
-                  type="text"
-                  placeholder="e.g. Clear Quartz, Amethyst, Rose Quartz"
-                  value={newStoneName}
-                  onChange={(e) => setNewStoneName(e.target.value)}
-                  className="flex-1 px-4 py-2.5 bg-background border border-border rounded text-sm focus:outline-none focus:border-gold"
-                />
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 gold-gradient text-primary-foreground text-xs uppercase tracking-wider font-body font-medium rounded shadow"
-                >
-                  Add
-                </button>
-              </form>
-            </div>
-
-            <div className="bg-card border border-border rounded-lg overflow-hidden shadow">
-              <div className="px-6 py-4 border-b border-border bg-secondary/30">
-                <h4 className="text-xs uppercase tracking-wider font-body text-muted-foreground font-medium">
-                  Active Stone Categories
-                </h4>
-              </div>
-              {stones.length === 0 ? (
-                <div className="px-6 py-6 text-sm text-muted-foreground font-body">
-                  No stone categories added yet.
+                  <div className="divide-y divide-border">
+                    {pagedCategories.map((cat) => (
+                      <div key={cat} className="px-6 py-3.5 flex items-center justify-between">
+                        <span className="text-sm font-body text-foreground">{cat}</span>
+                        <button
+                          onClick={() => setDeleteTarget({ type: "category", name: cat })}
+                          className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"
+                          title="Delete Category"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  {renderPagination(safeCatPage, catTotalPages, setCatPage)}
                 </div>
-              ) : (
-                <div className="divide-y divide-border">
-                  {stones.map((s) => (
-                    <div key={s} className="px-6 py-3.5 flex items-center justify-between">
-                      <span className="text-sm font-body text-foreground">{s}</span>
-                      <button
-                        onClick={() => setDeleteTarget({ type: "stone", name: s })}
-                        className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"
-                        title="Delete Stone"
-                      >
-                        <Trash2 size={15} />
-                      </button>
+              </div>
+
+              {/* Right Column: Stone Categories */}
+              <div className="space-y-6">
+                <div className="bg-card border border-border rounded-lg p-6 shadow">
+                  <h3 className="font-display text-xl font-light mb-4 text-foreground">Add Stone Category</h3>
+                  <form onSubmit={handleCreateStone} className="flex gap-3">
+                    <input
+                      type="text"
+                      placeholder="e.g. Clear Quartz, Amethyst, Rose Quartz"
+                      value={newStoneName}
+                      onChange={(e) => setNewStoneName(e.target.value)}
+                      className="flex-1 px-4 py-2.5 bg-background border border-border rounded text-sm focus:outline-none focus:border-gold"
+                    />
+                    <button
+                      type="submit"
+                      className="px-5 py-2.5 gold-gradient text-primary-foreground text-xs uppercase tracking-wider font-body font-medium rounded shadow"
+                    >
+                      Add
+                    </button>
+                  </form>
+                </div>
+
+                <div className="bg-card border border-border rounded-lg overflow-hidden shadow">
+                  <div className="px-6 py-4 border-b border-border bg-secondary/30 flex items-center justify-between">
+                    <h4 className="text-xs uppercase tracking-wider font-body text-muted-foreground font-medium">
+                      Active Stone Categories ({stones.length})
+                    </h4>
+                  </div>
+                  {stones.length === 0 ? (
+                    <div className="px-6 py-6 text-sm text-muted-foreground font-body">
+                      No stone categories added yet.
                     </div>
-                  ))}
+                  ) : (
+                    <>
+                      <div className="divide-y divide-border">
+                        {pagedStones.map((s) => (
+                          <div key={s} className="px-6 py-3.5 flex items-center justify-between">
+                            <span className="text-sm font-body text-foreground">{s}</span>
+                            <button
+                              onClick={() => setDeleteTarget({ type: "stone", name: s })}
+                              className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"
+                              title="Delete Stone"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      {renderPagination(safeStonePage, stoneTotalPages, setStonePage)}
+                    </>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Tab 4: Home Page Editor */}
         {activeTab === "homepage" && !editingProduct && (() => {
