@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useProducts } from "@/contexts/ProductsContext";
 import ProductCard from "@/components/ProductCard";
 import { ProductCardSkeleton } from "@/components/Skeleton";
@@ -8,18 +8,10 @@ import SEO from "@/components/SEO";
 const TRENDING_TAB = "Trending Products";
 
 export default function Shop() {
-  const { products, categories, isLoading } = useProducts();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { products, isLoading } = useProducts();
+  const [searchParams] = useSearchParams();
   const selectedCategory = searchParams.get("category");
   const active = selectedCategory || TRENDING_TAB;
-
-  const handleCategorySelect = (cat: string) => {
-    if (cat === TRENDING_TAB) {
-      setSearchParams({});
-    } else {
-      setSearchParams({ category: cat });
-    }
-  };
 
   useEffect(() => {
     const lastId = sessionStorage.getItem("lunevia_last_product_id");
@@ -40,10 +32,6 @@ export default function Shop() {
     }
   }, []);
 
-  const visibleCategories = [
-    TRENDING_TAB,
-    ...categories.filter((cat) => cat !== "All" && products.some((p) => p.category === cat)),
-  ];
   const featuredProducts = products.filter((p) => p.featured);
   const trendingProducts = featuredProducts.length > 0 ? featuredProducts : products.slice(0, 6);
   const filtered = active === TRENDING_TAB
@@ -53,12 +41,12 @@ export default function Shop() {
   return (
     <div className="min-h-screen pt-24 pb-16">
       <SEO
-        title="Curated Product Catalogue"
+        title={selectedCategory ? `${selectedCategory} — Catalogue` : "Trending Products — Catalogue"}
         description="Browse LUNÉVIA's curated collection of natural agate slices, amethyst geodes, and rare gemstone products. Handpicked for collectors and luxury interiors."
         schema={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",
-          name: "LUNÉVIA Product Catalogue",
+          name: selectedCategory ? `LUNÉVIA — ${selectedCategory}` : "LUNÉVIA Trending Products",
           description: "Curated collection of natural agate and gemstone products.",
           hasPart: filtered.map((p) => ({
             "@type": "Product",
@@ -71,25 +59,13 @@ export default function Shop() {
       />
       <div className="container mx-auto px-5 md:px-6">
         <div className="text-center mb-8 md:mb-12">
-          <p className="text-xs tracking-[0.2em] md:tracking-[0.3em] uppercase text-gold font-body mb-2 md:mb-3">Collection</p>
-          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-light">Our Products</h1>
-        </div>
-
-        {/* Filter Tabs — horizontally scrollable row on mobile with 44px min tap targets */}
-        <div className="flex md:flex-wrap items-center md:justify-center gap-2.5 md:gap-3 mb-8 md:mb-12 overflow-x-auto scrollbar-none pb-2 pt-1 -mx-5 px-5 md:mx-0 md:px-0">
-          {visibleCategories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => handleCategorySelect(cat)}
-              className={`min-h-[44px] px-5 py-2.5 text-xs tracking-[0.15em] uppercase font-body border rounded-sm transition-all duration-300 flex-shrink-0 flex items-center justify-center cursor-pointer ${
-                active === cat
-                  ? "border-gold text-gold bg-gold/15 font-medium shadow-sm"
-                  : "border-border/80 text-[#B5B5C0] hover:border-gold/50 hover:text-foreground"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+          <p className="text-xs tracking-[0.2em] md:tracking-[0.3em] uppercase text-gold font-body mb-2 md:mb-3">
+            {selectedCategory ? "Collection" : "Most Popular"}
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-light">
+            {selectedCategory || TRENDING_TAB}
+          </h1>
+          <div className="w-12 h-px bg-gold mx-auto mt-3 md:mt-4" />
         </div>
 
         {isLoading && products.length === 0 ? (
@@ -102,12 +78,12 @@ export default function Shop() {
           <div className="text-center py-20 space-y-4">
             <p className="text-muted-foreground font-body">No products in this category yet.</p>
             {active !== TRENDING_TAB && (
-              <button
-                onClick={() => handleCategorySelect(TRENDING_TAB)}
-                className="px-5 py-2 border border-gold text-gold text-xs uppercase tracking-[0.15em] font-body hover:bg-gold/10 transition-colors"
+              <Link
+                to="/shop"
+                className="inline-block px-5 py-2 border border-gold text-gold text-xs uppercase tracking-[0.15em] font-body hover:bg-gold/10 transition-colors"
               >
                 View Trending Products
-              </button>
+              </Link>
             )}
           </div>
         ) : (
