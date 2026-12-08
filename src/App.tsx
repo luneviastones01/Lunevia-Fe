@@ -54,7 +54,7 @@ function ScrollToTop() {
     if (location.pathname === "/" || navType !== "POP") {
       window.scrollTo(0, 0);
     }
-  }, [location.pathname, navType]);
+  }, [location.pathname, location.search, navType]);
 
   return null;
 }
