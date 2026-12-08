@@ -981,7 +981,7 @@ export default function AdminPage() {
                     className="rounded border-border text-gold focus:ring-gold"
                   />
                   <label htmlFor="edit-featured-toggle" className="text-sm font-body text-foreground cursor-pointer">
-                    Feature this product on the Homepage
+                    Add to Trending Products (Homepage &amp; Trending Page)
                   </label>
                 </div>
 
@@ -1107,7 +1107,7 @@ export default function AdminPage() {
                     <TableHead className="w-20">Preview</TableHead>
                     <TableHead>Product Name</TableHead>
                     <TableHead>Category</TableHead>
-                    <TableHead>Featured</TableHead>
+                    <TableHead>Trending</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1401,7 +1401,7 @@ export default function AdminPage() {
                   className="rounded border-border text-gold focus:ring-gold"
                 />
                 <label htmlFor="featured-toggle" className="text-sm font-body text-foreground cursor-pointer">
-                  Feature this product on the Homepage
+                  Add to Trending Products (Homepage &amp; Trending Page)
                 </label>
               </div>
 
@@ -1824,11 +1824,11 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* ── Featured Showcase ── */}
+              {/* ── Trending Showcase ── */}
               <div className={`bg-card border border-border rounded-lg p-6 space-y-3 transition-opacity ${hpDraft.visibility?.featured === false ? "opacity-60" : ""}`}>
-                <SectionHeading label="Featured Products Grid" sectionKey="featured" />
+                <SectionHeading label="Trending Products Grid" sectionKey="featured" />
                 <p className="text-xs text-muted-foreground font-body">
-                  Displays items flagged as "Feature on Homepage" in the Products tab. Use the toggle above to hide or show this entire section.
+                  Displays items flagged as "Add to Trending Products" in the Products tab (also shown on the Catalogue Trending Products view). Use the toggle above to hide or show this entire section.
                 </p>
               </div>
 

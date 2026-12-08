@@ -290,8 +290,8 @@ export default function Index() {
       {vis.featured && featured.length > 0 && (
         <FadeSection className="container mx-auto px-5 md:px-6 py-14 md:py-24">
           <div className="text-center mb-10 md:mb-16 scroll-fade-up">
-            <p className="text-xs tracking-[0.2em] md:tracking-[0.3em] uppercase text-gold font-body mb-2 md:mb-3">Curated Selection</p>
-            <h2 className="font-display text-2xl sm:text-3xl md:text-4xl font-light">Featured Products</h2>
+            <p className="text-xs tracking-[0.2em] md:tracking-[0.3em] uppercase text-gold font-body mb-2 md:mb-3">Most Popular</p>
+            <h2 className="font-display text-2xl sm:text-3xl md:text-4xl font-light">Trending Products</h2>
             <div className="w-12 h-px bg-gold mx-auto mt-3 md:mt-4" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
