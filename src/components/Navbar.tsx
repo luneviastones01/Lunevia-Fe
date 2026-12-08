@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, ShoppingBag, Sun, Moon, ChevronDown } from "lucide-react";
+import { Menu, X, ShoppingBag, Sun, Moon, ChevronDown, Home, LayoutGrid, Gem, Package, Info, Mail } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/contexts/CartContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -54,13 +54,20 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
   const navLinks = [
-    { name: "Home", path: "/" },
-    { name: "Catalogue", path: "/shop" },
-    { name: "Shop by Stone", path: "/shop-by-stone" },
-    { name: "WholeSale & BulkOrders", path: "/wholesale" },
-    { name: "About", path: "/about" },
-    { name: "Contact", path: "/contact" },
+    { name: "Home", path: "/", icon: Home },
+    { name: "Catalogue", path: "/shop", icon: LayoutGrid },
+    { name: "Shop by Stone", path: "/shop-by-stone", icon: Gem },
+    { name: "WholeSale & BulkOrders", path: "/wholesale", icon: Package },
+    { name: "About", path: "/about", icon: Info },
+    { name: "Contact", path: "/contact", icon: Mail },
   ];
 
   const handleBrandClick = (e: React.MouseEvent) => {
@@ -75,22 +82,35 @@ export default function Navbar() {
   };
 
   return (
+    <>
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-[12px] border-b border-border/60 transition-colors duration-300 pt-[env(safe-area-inset-top)]">
       <div className="container mx-auto px-5 md:px-6 h-16 flex items-center justify-between relative">
-        <Link
-          to="/"
-          onClick={handleBrandClick}
-          className="flex items-center gap-2.5 cursor-pointer group"
-        >
-          <img
-            src="/logo.png"
-            alt="LUNÉVIA"
-            className="w-8 h-8 sm:w-9 sm:h-9 object-contain transition-transform duration-300 group-hover:scale-105"
-          />
-          <span className="font-display text-2xl font-semibold tracking-wider gold-text-gradient">
-            LUNÉVIA
-          </span>
-        </Link>
+        <div className="flex items-center gap-1.5">
+          {/* Mobile Hamburger on Left (matches left-side sidebar) */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="flex md:hidden w-11 h-11 -ml-2 items-center justify-center text-foreground hover:text-gold transition-colors cursor-pointer"
+            aria-label="Toggle Menu"
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+
+          <Link
+            to="/"
+            onClick={handleBrandClick}
+            className="flex items-center gap-2.5 cursor-pointer group"
+          >
+            <img
+              src="/logo.png"
+              alt="LUNÉVIA"
+              className="w-8 h-8 sm:w-9 sm:h-9 object-contain transition-transform duration-300 group-hover:scale-105"
+            />
+            <span className="font-display text-2xl font-semibold tracking-wider gold-text-gradient">
+              LUNÉVIA
+            </span>
+          </Link>
+        </div>
 
         {/* Desktop Nav - Centered */}
         <div ref={navRef} className="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
@@ -205,82 +225,126 @@ export default function Navbar() {
               </span>
             )}
           </button>
-
-          {/* Mobile Hamburger (44x44px minimum tap target) */}
-          <div className="flex md:hidden items-center">
-            <button
-              onClick={() => setMenuOpen(!menuOpen)}
-              className="w-11 h-11 flex items-center justify-center text-foreground hover:text-gold transition-colors"
-              aria-label="Toggle Menu"
-            >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
-          </div>
         </div>
       </div>
-
-      {/* Mobile Drawer */}
-      {menuOpen && (
-        <div className="md:hidden bg-background border-b border-border animate-fade-in">
-          <div className="container mx-auto px-5 py-4 flex flex-col gap-2">
-            {navLinks.map((link) => {
-              const menu = dropdownMenus[link.path];
-              if (menu) {
-                const isMobileOpen = mobileDropdown === menu.key;
-                return (
-                  <div key={link.path} className="flex flex-col">
-                    <button
-                      type="button"
-                      onClick={() => setMobileDropdown((prev) => (prev === menu.key ? null : menu.key))}
-                      aria-expanded={isMobileOpen}
-                      className={`text-sm tracking-wide flex items-center justify-between min-h-[44px] w-full text-left cursor-pointer ${
-                        location.pathname === link.path ? "text-gold font-medium" : "text-muted-foreground"
-                      }`}
-                    >
-                      <span>{link.name}</span>
-                      <ChevronDown
-                        size={16}
-                        className={`transition-transform duration-200 ${isMobileOpen ? "rotate-180" : ""}`}
-                      />
-                    </button>
-                    {isMobileOpen && (
-                      <div className="pl-4 pb-2 flex flex-col gap-1 border-l border-border/60 ml-2">
-                        {menu.items.map((item) => (
-                          <Link
-                            key={item.to}
-                            to={item.to}
-                            onClick={() => setMenuOpen(false)}
-                            className={`text-xs tracking-wide min-h-[38px] flex items-center ${
-                              `${location.pathname}${location.search}` === item.to
-                                ? "text-gold font-medium"
-                                : "text-muted-foreground"
-                            }`}
-                          >
-                            {item.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-
-              return (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  onClick={() => setMenuOpen(false)}
-                  className={`text-sm tracking-wide min-h-[44px] flex items-center ${
-                    location.pathname === link.path ? "text-gold font-medium" : "text-muted-foreground"
-                  }`}
-                >
-                  {link.name}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </nav>
+
+      {/* Mobile Left-Side Slide-Out Sidebar */}
+      <div
+        className={`fixed inset-0 z-50 md:hidden transition-opacity duration-300 ${
+          menuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        aria-hidden={!menuOpen}
+      >
+        {/* Backdrop */}
+        <div
+          onClick={() => setMenuOpen(false)}
+          className="fixed inset-0 bg-black/60"
+          aria-hidden="true"
+        />
+
+        {/* Left Sidebar Panel */}
+        <aside
+          className={`fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-background border-r border-border shadow-2xl flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out ${
+            menuOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+            {/* Sidebar Header with Logo */}
+            <div className="h-16 px-5 flex items-center border-b border-border/60 shrink-0">
+              <Link
+                to="/"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2.5"
+              >
+                <img src="/logo.png" alt="LUNÉVIA" className="w-8 h-8 sm:w-9 sm:h-9 object-contain" />
+                <span className="font-display text-2xl font-semibold tracking-wider gold-text-gradient">
+                  LUNÉVIA
+                </span>
+              </Link>
+            </div>
+
+            {/* Scrollable Nav Items */}
+            <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1">
+              {navLinks.map((link) => {
+                const Icon = link.icon;
+                const menu = dropdownMenus[link.path];
+                const isActive = location.pathname === link.path;
+
+                if (menu) {
+                  const isMobileOpen = mobileDropdown === menu.key;
+                  return (
+                    <div key={link.path} className="flex flex-col">
+                      <button
+                        type="button"
+                        onClick={() => setMobileDropdown((prev) => (prev === menu.key ? null : menu.key))}
+                        aria-expanded={isMobileOpen}
+                        className={`px-3 min-h-[44px] rounded-md text-sm font-body tracking-wide flex items-center justify-between w-full text-left transition-colors cursor-pointer ${
+                          isActive
+                            ? "text-gold bg-gold/10 font-medium"
+                            : "text-foreground/85 hover:bg-secondary/60 hover:text-foreground"
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <Icon size={18} className={isActive ? "text-gold" : "text-muted-foreground"} />
+                          <span>{link.name}</span>
+                        </span>
+                        <ChevronDown
+                          size={16}
+                          className={`transition-transform duration-200 ${isMobileOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                      {isMobileOpen && (
+                        <div className="pl-10 pr-2 py-1 flex flex-col gap-0.5">
+                          {menu.items.map((item) => (
+                            <Link
+                              key={item.to}
+                              to={item.to}
+                              onClick={() => setMenuOpen(false)}
+                              className={`text-xs font-body tracking-wide min-h-[38px] px-2 rounded flex items-center transition-colors ${
+                                `${location.pathname}${location.search}` === item.to
+                                  ? "text-gold font-medium bg-gold/5"
+                                  : "text-muted-foreground hover:text-gold"
+                              }`}
+                            >
+                              {item.label}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    onClick={() => setMenuOpen(false)}
+                    className={`px-3 min-h-[44px] rounded-md text-sm font-body tracking-wide flex items-center gap-3 transition-colors ${
+                      isActive
+                        ? "text-gold bg-gold/10 font-medium"
+                        : "text-foreground/85 hover:bg-secondary/60 hover:text-foreground"
+                    }`}
+                  >
+                    <Icon size={18} className={isActive ? "text-gold" : "text-muted-foreground"} />
+                    <span>{link.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Sidebar Footer */}
+            <div className="px-5 py-3.5 border-t border-border/60 text-[11px] font-body text-muted-foreground flex items-center justify-center gap-2 shrink-0">
+              <Link to="/privacy-policy" onClick={() => setMenuOpen(false)} className="hover:text-gold transition-colors">
+                Privacy Policy
+              </Link>
+              <span>•</span>
+              <Link to="/terms-and-conditions" onClick={() => setMenuOpen(false)} className="hover:text-gold transition-colors">
+                Terms &amp; Conditions
+              </Link>
+            </div>
+          </aside>
+      </div>
+    </>
   );
 }
